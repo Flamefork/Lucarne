@@ -352,6 +352,8 @@ fn chat_events(body: &super::ChatSessionBody) -> Box<[Event]> {
         let mut prompt = event(
             Actor::User,
             Body::Prompt(Prompt {
+                origin_kind: None,
+                is_meta: None,
                 text: request.prompt.clone(),
                 blocks: request
                     .prompt
@@ -371,6 +373,7 @@ fn chat_events(body: &super::ChatSessionBody) -> Box<[Event]> {
         let mut response = event(
             Actor::Assistant,
             Body::Response(Response {
+                stop_reason: None,
                 model: smol_opt(request.model_id.clone().or_else(|| body.model.clone())),
                 phase: None,
                 text: response_text(&request.response),
@@ -418,10 +421,13 @@ fn cli_events(body: &super::CliEventsBody) -> Box<[Event]> {
                 };
                 let body = match message.role {
                     super::Role::User => Body::Prompt(Prompt {
+                        origin_kind: None,
+                        is_meta: None,
                         text: Some(message.content.clone()),
                         blocks,
                     }),
                     super::Role::Assistant => Body::Response(Response {
+                        stop_reason: None,
                         model: smol_opt(
                             explicit_message_model(message, &tool_call_models)
                                 .or_else(|| current_model.clone()),
@@ -1097,6 +1103,8 @@ fn copilot_watch_event_from_agent_event(event: Event) -> crate::watch::WatchEven
     match (actor, body) {
         (Actor::User, Body::Prompt(prompt)) => {
             crate::watch::WatchEvent::UserMessage(crate::watch::WatchMessage {
+                origin_kind: prompt.origin_kind,
+                is_meta: prompt.is_meta,
                 meta,
                 text: copilot_watch_text(
                     prompt
@@ -1107,6 +1115,7 @@ fn copilot_watch_event_from_agent_event(event: Event) -> crate::watch::WatchEven
         }
         (Actor::Assistant, Body::Response(response)) => {
             crate::watch::WatchEvent::AssistantMessage(crate::watch::WatchAssistantMessage {
+                stop_reason: response.stop_reason,
                 meta,
                 model: crate::watch::watch_smol_opt(response.model),
                 phase: crate::watch::watch_smol_opt(response.phase),
@@ -1147,6 +1156,7 @@ fn copilot_watch_event_from_agent_event(event: Event) -> crate::watch::WatchEven
         (_, Body::Usage(usage)) => copilot_watch_usage(meta, usage),
         (Actor::System, Body::State(state)) if state.kind.as_str() == "task_complete" => {
             crate::watch::WatchEvent::TurnCompleted(crate::watch::WatchTurnCompleted {
+                stop_reason: None,
                 meta,
                 last_agent_message: None,
                 duration_ms: None,

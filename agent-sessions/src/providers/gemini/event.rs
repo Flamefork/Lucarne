@@ -194,6 +194,8 @@ fn watch_events_from_gemini_body(body: &super::Body) -> Box<[crate::watch::Watch
                 let blocks = map_user_blocks(&message.content);
                 events.push(crate::watch::WatchEvent::UserMessage(
                     crate::watch::WatchMessage {
+                        origin_kind: None,
+                        is_meta: None,
                         meta: gemini_watch_meta(
                             message.id.clone(),
                             message.timestamp.clone(),
@@ -207,6 +209,7 @@ fn watch_events_from_gemini_body(body: &super::Body) -> Box<[crate::watch::Watch
                 let blocks = map_response_blocks(message);
                 events.push(crate::watch::WatchEvent::AssistantMessage(
                     crate::watch::WatchAssistantMessage {
+                        stop_reason: None,
                         meta: gemini_watch_meta(
                             message.id.clone(),
                             message.timestamp.clone(),
@@ -299,6 +302,8 @@ fn agent_session_from_gemini_body(body: &super::Body) -> Session {
                 let mut ev = event(
                     Actor::User,
                     Body::Prompt(Prompt {
+                        origin_kind: None,
+                        is_meta: None,
                         text: text_from_blocks(&blocks),
                         blocks,
                     }),
@@ -312,6 +317,7 @@ fn agent_session_from_gemini_body(body: &super::Body) -> Session {
                 let mut response = event(
                     Actor::Assistant,
                     Body::Response(Response {
+                        stop_reason: None,
                         model: smol_opt(message.model.clone()),
                         phase: None,
                         text: text_from_blocks(&blocks),

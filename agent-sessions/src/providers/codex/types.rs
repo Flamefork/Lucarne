@@ -225,10 +225,12 @@ pub(crate) enum EventMsgData {
     Unknown(UnknownEventMsg),
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub(crate) struct TaskStartedEventMsg {
-    pub model_context_window: Option<i64>,
     pub collaboration_mode_kind: Option<SmolStr>,
+    pub model_context_window: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turn_trigger: Option<SmolStr>,
 }
 
 #[derive(Debug)]

@@ -683,9 +683,25 @@ fn opt_status_string(raw: Option<&RawValue>) -> Option<SmolStr> {
     })
 }
 
+fn turn_trigger(raw: Option<&RawValue>) -> Option<SmolStr> {
+    #[derive(Deserialize)]
+    struct Attribution {
+        turn_trigger: SmolStr,
+    }
+    // A derived struct also accepts a positional array. Attribution requires named fields.
+    let json = raw?.get();
+    if !json.starts_with('{') {
+        return None;
+    }
+    serde_json::from_str::<Attribution>(json)
+        .ok()
+        .map(|a| a.turn_trigger)
+}
+
 fn map_event_msg_data(payload: &EventMsgPayload<'_>) -> EventMsgData {
     match payload.kind {
         "task_started" => EventMsgData::TaskStarted(TaskStartedEventMsg {
+            turn_trigger: turn_trigger(payload.turn_attribution),
             model_context_window: payload.model_context_window,
             collaboration_mode_kind: opt_box_str(payload.collaboration_mode_kind),
         }),
@@ -1006,6 +1022,8 @@ struct EventMsgKindProbe<'a> {
 
 #[derive(Deserialize)]
 struct EventMsgPayload<'a> {
+    #[serde(default, borrow)]
+    turn_attribution: Option<&'a RawValue>,
     #[serde(rename = "type")]
     kind: &'a str,
     #[serde(default)]

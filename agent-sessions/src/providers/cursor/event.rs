@@ -46,10 +46,16 @@ fn watch_events_from_cursor_entries(
             let text = watch_text_from_blocks(&entry.blocks);
             match entry.role {
                 super::Role::User => {
-                    crate::watch::WatchEvent::UserMessage(crate::watch::WatchMessage { meta, text })
+                    crate::watch::WatchEvent::UserMessage(crate::watch::WatchMessage {
+                        origin_kind: None,
+                        is_meta: None,
+                        meta,
+                        text,
+                    })
                 }
                 super::Role::Assistant => crate::watch::WatchEvent::AssistantMessage(
                     crate::watch::WatchAssistantMessage {
+                        stop_reason: None,
                         meta,
                         model: None,
                         phase: None,
@@ -62,6 +68,7 @@ fn watch_events_from_cursor_entries(
                         meta,
                         actor: Actor::Other(value.into()),
                         body: Body::Response(Response {
+                            stop_reason: None,
                             model: None,
                             phase: None,
                             text: text.as_ref().map(|text| text.as_str().into()),
@@ -124,8 +131,14 @@ fn agent_session_from_cursor_body(body: &super::Body) -> Session {
             let actor = map_actor(&entry.role);
             let text = text_from_blocks(&blocks);
             let body = match entry.role {
-                super::Role::User => Body::Prompt(Prompt { text, blocks }),
+                super::Role::User => Body::Prompt(Prompt {
+                    origin_kind: None,
+                    is_meta: None,
+                    text,
+                    blocks,
+                }),
                 _ => Body::Response(Response {
+                    stop_reason: None,
                     model: None,
                     phase: None,
                     text,

@@ -319,6 +319,8 @@ where
                 };
 
                 entries.push(Entry::Message(MessageEntry {
+                    origin_kind: origin_kind(raw.origin),
+                    is_meta: raw.is_meta,
                     message_id: raw
                         .message
                         .as_ref()
@@ -364,7 +366,13 @@ where
                 version = Version::V2;
                 if selection.includes_snapshots() {
                     let attachment = raw.attachment;
+                    let queued = attachment
+                        .as_ref()
+                        .filter(|a| a.attachment_type == Some("queued_command"));
                     entries.push(Entry::Attachment(AttachmentEntry {
+                        origin_kind: origin_kind(queued.and_then(|a| a.origin)),
+                        is_meta: queued.and(raw.is_meta),
+                        prompt: queued.and_then(|a| a.prompt).map(ToOwned::to_owned),
                         attachment_type: attachment
                             .as_ref()
                             .and_then(|value| opt_box_str(value.attachment_type)),
@@ -968,6 +976,17 @@ impl<'de> serde::de::MapAccess<'de> for ReplayAccess<'de> {
     }
 }
 
+// Only object origins have a kind. Other shapes must not invalidate the message.
+fn origin_kind(raw: Option<&RawValue>) -> Option<SmolStr> {
+    #[derive(Deserialize)]
+    struct Origin {
+        kind: SmolStr,
+    }
+    parse_claude_json_str::<Origin>(raw?.get())
+        .ok()
+        .map(|origin| origin.kind)
+}
+
 #[derive(Deserialize, Serialize)]
 struct RawEntry<'a> {
     #[serde(rename = "type")]
@@ -978,6 +997,8 @@ struct RawEntry<'a> {
     cwd: Option<Cow<'a, str>>,
     #[serde(default, alias = "isMeta")]
     is_meta: Option<bool>,
+    #[serde(default, borrow, skip_serializing)]
+    origin: Option<&'a RawValue>,
     #[serde(default, deserialize_with = "deserialize_opt_timestamp")]
     timestamp: Option<Timestamp<'a>>,
     #[serde(default, borrow)]
@@ -1236,6 +1257,10 @@ enum Timestamp<'a> {
 
 #[derive(Deserialize, Serialize)]
 struct AttachmentPayload<'a> {
+    #[serde(default, borrow, skip_serializing)]
+    origin: Option<&'a RawValue>,
+    #[serde(default, borrow, skip_serializing)]
+    prompt: Option<&'a RawValue>,
     #[serde(rename = "type")]
     #[serde(default)]
     attachment_type: Option<&'a str>,

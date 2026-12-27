@@ -105,6 +105,7 @@ fn runtime_modules_have_structured_tracing_or_are_declared_pure() {
         "agent-sessions/src/watch/raw.rs",
         "agent-sessions/src/watch/state.rs",
         "agent-sessions/src/watch/tests.rs",
+        "agent-sessions/src/watch/tests/event_details.rs",
         "agent-sessions/src/providers/claude/event.rs",
         "agent-sessions/src/providers/claude/types.rs",
         "agent-sessions/src/providers/codex/event.rs",

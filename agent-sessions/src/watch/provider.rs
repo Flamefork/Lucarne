@@ -159,6 +159,7 @@ pub(crate) fn synthesize_task_complete_from_terminal_responses(
                 "duration_ms": duration_ms,
             });
             completion = Some(WatchEvent::TurnCompleted(WatchTurnCompleted {
+                stop_reason: response.stop_reason.clone(),
                 meta: WatchEventMeta {
                     timestamp: timestamp.clone(),
                     ..WatchEventMeta::default()

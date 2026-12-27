@@ -64,6 +64,8 @@ fn watch_events_from_pi_entries(
             } => {
                 events.push(crate::watch::WatchEvent::UserMessage(
                     crate::watch::WatchMessage {
+                        origin_kind: None,
+                        is_meta: None,
                         meta: watch_meta(timestamp.clone()),
                         text: watch_text(text),
                     },
@@ -84,6 +86,7 @@ fn watch_events_from_pi_entries(
             } => {
                 events.push(crate::watch::WatchEvent::AssistantMessage(
                     crate::watch::WatchAssistantMessage {
+                        stop_reason: stop_reason.clone(),
                         meta: watch_meta(timestamp.clone()),
                         model: crate::watch::watch_smol_opt(model.clone()),
                         phase: crate::watch::watch_smol_opt(assistant_phase(
@@ -245,6 +248,8 @@ fn agent_session_from_pi_body(body: &super::Body) -> Session {
                 events.push(event(
                     Actor::User,
                     Body::Prompt(Prompt {
+                        origin_kind: None,
+                        is_meta: None,
                         text: if text.is_empty() {
                             None
                         } else {
@@ -272,6 +277,7 @@ fn agent_session_from_pi_body(body: &super::Body) -> Session {
                 events.push(event(
                     Actor::Assistant,
                     Body::Response(Response {
+                        stop_reason: stop_reason.clone(),
                         model: smol_opt(model.clone()),
                         phase: smol_opt(phase),
                         text: if text.is_empty() {

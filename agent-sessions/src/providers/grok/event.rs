@@ -53,6 +53,8 @@ fn agent_session_from_grok_body(body: &GrokBody) -> Session {
                 events.push(event(
                     Actor::User,
                     Body::Prompt(Prompt {
+                        origin_kind: None,
+                        is_meta: None,
                         text: if text.is_empty() {
                             None
                         } else {
@@ -71,6 +73,7 @@ fn agent_session_from_grok_body(body: &GrokBody) -> Session {
                 events.push(event(
                     Actor::Assistant,
                     Body::Response(Response {
+                        stop_reason: None,
                         model: smol_opt(model.clone()),
                         phase: None,
                         text: if text.is_empty() {
@@ -87,6 +90,7 @@ fn agent_session_from_grok_body(body: &GrokBody) -> Session {
                 events.push(event(
                     Actor::Assistant,
                     Body::Response(Response {
+                        stop_reason: None,
                         model: None,
                         phase: Some("thinking".into()),
                         text: None,
@@ -267,6 +271,8 @@ fn watch_events_from_grok_entries(
             GrokEntry::UserMessage { text, timestamp } => {
                 events.push(crate::watch::WatchEvent::UserMessage(
                     crate::watch::WatchMessage {
+                        origin_kind: None,
+                        is_meta: None,
                         meta: watch_meta(timestamp.clone()),
                         text: watch_text(text),
                     },
@@ -277,6 +283,7 @@ fn watch_events_from_grok_entries(
             } => {
                 events.push(crate::watch::WatchEvent::AssistantMessage(
                     crate::watch::WatchAssistantMessage {
+                        stop_reason: None,
                         meta: watch_meta(timestamp.clone()),
                         model: None,
                         phase: None,
@@ -287,6 +294,7 @@ fn watch_events_from_grok_entries(
             GrokEntry::Thinking { text, timestamp } => {
                 events.push(crate::watch::WatchEvent::AssistantMessage(
                     crate::watch::WatchAssistantMessage {
+                        stop_reason: None,
                         meta: watch_meta(timestamp.clone()),
                         model: None,
                         phase: Some("thinking".into()),
@@ -352,6 +360,7 @@ fn watch_events_from_grok_entries(
             } => {
                 events.push(crate::watch::WatchEvent::TurnCompleted(
                     crate::watch::WatchTurnCompleted {
+                        stop_reason: stop_reason.clone(),
                         meta: watch_meta(timestamp.clone()),
                         last_agent_message: last_agent_message.clone(),
                         duration_ms: None,
@@ -558,6 +567,7 @@ impl crate::watch::provider::ProviderWatchEvents for super::Grok {
                     {
                         out.push(crate::watch::WatchEvent::AssistantMessage(
                             crate::watch::WatchAssistantMessage {
+                                stop_reason: None,
                                 meta: call.meta,
                                 model: None,
                                 phase: None,

@@ -81,6 +81,10 @@ pub struct WatchEventMeta {
 pub struct WatchMessage {
     pub meta: WatchEventMeta,
     pub text: Option<SmolStr>,
+    /// Source label reported by the provider, not an authenticated identity.
+    pub origin_kind: Option<SmolStr>,
+    /// Whether the provider marked this as a control message, if known.
+    pub is_meta: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,6 +93,8 @@ pub struct WatchAssistantMessage {
     pub model: Option<SmolStr>,
     pub phase: Option<SmolStr>,
     pub text: Option<SmolStr>,
+    /// Original provider reason, independent of the normalized message phase.
+    pub stop_reason: Option<SmolStr>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,6 +155,8 @@ pub struct WatchTurnCompleted {
     pub last_agent_message: Option<SmolStr>,
     pub duration_ms: Option<u64>,
     pub value_json: Option<SmolStr>,
+    /// Original provider reason, independent of the normalized message phase.
+    pub stop_reason: Option<SmolStr>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

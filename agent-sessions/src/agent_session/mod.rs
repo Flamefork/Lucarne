@@ -145,6 +145,10 @@ pub enum Body {
 pub struct Prompt {
     pub text: Option<SmolStr>,
     pub blocks: Box<[ContentBlock]>,
+    /// Source label reported by the provider, not an authenticated identity.
+    pub origin_kind: Option<SmolStr>,
+    /// Whether the provider marked this as a control message, if known.
+    pub is_meta: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -153,6 +157,8 @@ pub struct Response {
     pub phase: Option<SmolStr>,
     pub text: Option<SmolStr>,
     pub blocks: Box<[ContentBlock]>,
+    /// Original provider reason, independent of the normalized message phase.
+    pub stop_reason: Option<SmolStr>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

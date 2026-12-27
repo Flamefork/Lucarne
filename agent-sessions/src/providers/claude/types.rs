@@ -83,6 +83,8 @@ pub(crate) enum Entry {
 
 #[derive(Debug)]
 pub(crate) struct MessageEntry {
+    pub origin_kind: Option<SmolStr>,
+    pub is_meta: Option<bool>,
     pub message_id: Option<SmolStr>,
     pub role: Role,
     pub session_id: Option<SmolStr>,
@@ -149,12 +151,20 @@ pub(crate) struct ToolResultEntry {
     pub timestamp: Option<SmolStr>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub(crate) struct AttachmentEntry {
     pub attachment_type: Option<SmolStr>,
     pub name: Option<SmolStr>,
     pub species: Option<SmolStr>,
+    #[serde(skip)]
     pub timestamp: Option<SmolStr>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin_kind: Option<SmolStr>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_meta: Option<bool>,
+    // Queued commands may contain text or structured content blocks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<Box<serde_json::value::RawValue>>,
 }
 
 #[derive(Debug)]

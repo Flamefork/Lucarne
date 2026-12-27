@@ -23,6 +23,12 @@ fn assistant_message_phase(stop_reason: Option<&str>) -> Option<SmolStr> {
     }
 }
 
+fn attachment_value(attachment: &super::AttachmentEntry) -> SmolStr {
+    serde_json::to_string(attachment)
+        .expect("attachment fields contain only valid JSON values")
+        .into()
+}
+
 fn map_actor(role: &super::Role) -> Actor {
     match role {
         super::Role::User => Actor::User,
@@ -222,6 +228,8 @@ fn watch_events_from_claude_entries(entries: &[super::Entry]) -> Box<[crate::wat
                     super::Role::User => {
                         events.push(crate::watch::WatchEvent::UserMessage(
                             crate::watch::WatchMessage {
+                                origin_kind: message.origin_kind.clone(),
+                                is_meta: message.is_meta,
                                 meta,
                                 text: watch_text(message.text()),
                             },
@@ -230,6 +238,7 @@ fn watch_events_from_claude_entries(entries: &[super::Entry]) -> Box<[crate::wat
                     super::Role::Assistant => {
                         events.push(crate::watch::WatchEvent::AssistantMessage(
                             crate::watch::WatchAssistantMessage {
+                                stop_reason: message.stop_reason.clone(),
                                 meta,
                                 model: crate::watch::watch_smol_opt(message.model.clone()),
                                 phase: crate::watch::watch_smol_opt(assistant_message_phase(
@@ -245,6 +254,8 @@ fn watch_events_from_claude_entries(entries: &[super::Entry]) -> Box<[crate::wat
                             meta,
                             actor: map_actor(&message.role),
                             body: Body::Prompt(Prompt {
+                                origin_kind: message.origin_kind.clone(),
+                                is_meta: message.is_meta,
                                 text: text_from_blocks(&blocks),
                                 blocks,
                             }),
@@ -319,14 +330,7 @@ fn watch_events_from_claude_entries(entries: &[super::Entry]) -> Box<[crate::wat
                         meta: watch_meta(None, attachment.timestamp.clone()),
                         actor: Actor::System,
                         kind: "attachment".into(),
-                        value_json: crate::watch::watch_smol(
-                            serde_json::json!({
-                                "attachment_type": attachment.attachment_type,
-                                "name": attachment.name,
-                                "species": attachment.species,
-                            })
-                            .to_string(),
-                        ),
+                        value_json: attachment_value(attachment),
                     },
                 ));
             }
@@ -644,12 +648,15 @@ fn agent_session_from_claude_body(body: &super::Body, version: super::Version) -
                 let actor = map_actor(&message.role);
                 let body = match message.role {
                     super::Role::Assistant => Body::Response(Response {
+                        stop_reason: message.stop_reason.clone(),
                         model: smol_opt(message.model.clone()),
                         phase: smol_opt(assistant_message_phase(message.stop_reason.as_deref())),
                         text: text_from_blocks(&blocks),
                         blocks,
                     }),
                     _ => Body::Prompt(Prompt {
+                        origin_kind: message.origin_kind.clone(),
+                        is_meta: message.is_meta,
                         text: text_from_blocks(&blocks),
                         blocks,
                     }),
@@ -743,13 +750,7 @@ fn agent_session_from_claude_body(body: &super::Body, version: super::Version) -
                     Actor::System,
                     Body::Snapshot(Snapshot {
                         kind: "attachment".into(),
-                        value_json: serde_json::json!({
-                            "attachment_type": attachment.attachment_type,
-                            "name": attachment.name,
-                            "species": attachment.species,
-                        })
-                        .to_string()
-                        .into(),
+                        value_json: attachment_value(attachment),
                     }),
                     attachment.timestamp.clone(),
                 ));

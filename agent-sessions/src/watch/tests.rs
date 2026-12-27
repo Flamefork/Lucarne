@@ -2288,24 +2288,28 @@ fn grok_normalize_keeps_only_turn_completed_body_not_mid_turn_status() {
     let mut state = ProviderWatchState::default();
     let events = vec![
         WatchEvent::AssistantMessage(WatchAssistantMessage {
+            stop_reason: None,
             meta: WatchEventMeta::default(),
             model: None,
             phase: None,
             text: Some("I'll audit the design.".into()),
         }),
         WatchEvent::AssistantMessage(WatchAssistantMessage {
+            stop_reason: None,
             meta: WatchEventMeta::default(),
             model: None,
             phase: None,
             text: Some("Writing the verdict.".into()),
         }),
         WatchEvent::AssistantMessage(WatchAssistantMessage {
+            stop_reason: None,
             meta: WatchEventMeta::default(),
             model: None,
             phase: None,
             text: Some("Not Refuted".into()),
         }),
         WatchEvent::TurnCompleted(WatchTurnCompleted {
+            stop_reason: None,
             meta: WatchEventMeta::default(),
             last_agent_message: Some("Not Refuted".into()),
             duration_ms: None,
@@ -2331,3 +2335,6 @@ fn grok_normalize_keeps_only_turn_completed_body_not_mid_turn_status() {
         "mid-turn status must not notify; only final body: {bodies:?}"
     );
 }
+
+#[cfg(any(feature = "claude", feature = "codex", feature = "pi"))]
+mod event_details;

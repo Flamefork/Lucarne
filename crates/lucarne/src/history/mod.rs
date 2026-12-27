@@ -1682,6 +1682,8 @@ mod tests {
         let mut event = agent_sessions::agent_session::event(
             Actor::User,
             Body::Prompt(agent_sessions::agent_session::Prompt {
+                origin_kind: None,
+                is_meta: None,
                 text: Some(text.into().into()),
                 blocks: Box::new([]),
             }),
@@ -1699,6 +1701,8 @@ mod tests {
         let mut event = agent_sessions::agent_session::event(
             Actor::System,
             Body::Prompt(agent_sessions::agent_session::Prompt {
+                origin_kind: None,
+                is_meta: None,
                 text: Some(text.into().into()),
                 blocks: Box::new([]),
             }),

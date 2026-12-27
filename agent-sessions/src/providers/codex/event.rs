@@ -10,6 +10,12 @@ use serde::Deserialize;
 
 use crate::agent_session::{projection::parsed_tool_input, *};
 
+fn task_started_value(data: &super::TaskStartedEventMsg) -> SmolStr {
+    serde_json::to_string(data)
+        .expect("task start fields contain only strings and integers")
+        .into()
+}
+
 fn codex_projection_selection(selection: crate::ParseSelection) -> crate::ParseSelection {
     selection
 }
@@ -348,6 +354,7 @@ fn codex_watch_task_complete(
         .as_deref()
         .and_then(|json| serde_json::from_str::<CodexTaskCompleteValue<'_>>(json).ok());
     crate::watch::WatchEvent::TurnCompleted(crate::watch::WatchTurnCompleted {
+        stop_reason: None,
         meta,
         last_agent_message: value
             .as_ref()
@@ -424,6 +431,8 @@ fn codex_watch_from_actor_body(
     match (actor, body) {
         (Actor::User, Body::Prompt(prompt)) => {
             crate::watch::WatchEvent::UserMessage(crate::watch::WatchMessage {
+                origin_kind: prompt.origin_kind,
+                is_meta: prompt.is_meta,
                 meta,
                 text: codex_watch_text(
                     prompt
@@ -434,6 +443,7 @@ fn codex_watch_from_actor_body(
         }
         (Actor::Assistant, Body::Response(response)) => {
             crate::watch::WatchEvent::AssistantMessage(crate::watch::WatchAssistantMessage {
+                stop_reason: response.stop_reason,
                 meta,
                 model: crate::watch::watch_smol_opt(response.model),
                 phase: crate::watch::watch_smol_opt(response.phase),
@@ -532,12 +542,15 @@ fn watch_events_from_codex_entries(
                 let actor = map_actor(&message.role);
                 let body = match message.role {
                     super::Role::Assistant => Body::Response(Response {
+                        stop_reason: None,
                         model: smol_opt(message.model.clone()),
                         phase: smol_opt(message.phase.clone()),
                         text: text_from_blocks(&blocks),
                         blocks,
                     }),
                     _ => Body::Prompt(Prompt {
+                        origin_kind: None,
+                        is_meta: None,
                         text: text_from_blocks(&blocks),
                         blocks,
                     }),
@@ -755,6 +768,7 @@ fn watch_events_from_codex_entries(
             super::Entry::Reasoning(reasoning) => {
                 events.push(crate::watch::WatchEvent::AssistantMessage(
                     crate::watch::WatchAssistantMessage {
+                        stop_reason: None,
                         meta: codex_watch_meta(
                             None,
                             reasoning.timestamp.clone(),
@@ -783,14 +797,7 @@ fn watch_events_from_codex_entries(
                             events.push(codex_watch_state(
                                 event_meta(None),
                                 "task_started",
-                                Some(
-                                    serde_json::json!({
-                                        "model_context_window": data.model_context_window,
-                                        "collaboration_mode_kind": data.collaboration_mode_kind,
-                                    })
-                                    .to_string()
-                                    .into(),
-                                ),
+                                Some(task_started_value(data)),
                             ));
                         }
                     }
@@ -817,6 +824,7 @@ fn watch_events_from_codex_entries(
                         }
                         events.push(crate::watch::WatchEvent::AssistantMessage(
                             crate::watch::WatchAssistantMessage {
+                                stop_reason: None,
                                 meta: event_meta(None),
                                 model: None,
                                 phase: crate::watch::watch_smol_opt(data.phase.clone()),
@@ -828,6 +836,7 @@ fn watch_events_from_codex_entries(
                         let _ = data;
                         events.push(crate::watch::WatchEvent::AssistantMessage(
                             crate::watch::WatchAssistantMessage {
+                                stop_reason: None,
                                 meta: event_meta(None),
                                 model: None,
                                 phase: None,
@@ -851,6 +860,8 @@ fn watch_events_from_codex_entries(
                     super::EventMsgData::UserMessage(data) => {
                         events.push(crate::watch::WatchEvent::UserMessage(
                             crate::watch::WatchMessage {
+                                origin_kind: None,
+                                is_meta: None,
                                 meta: event_meta(None),
                                 text: codex_watch_text(data.message.clone()),
                             },
@@ -1329,12 +1340,15 @@ fn agent_session_from_codex_body(body: &super::Body, version: super::Version) ->
                 let actor = map_actor(&message.role);
                 let body = match message.role {
                     super::Role::Assistant => Body::Response(Response {
+                        stop_reason: None,
                         model: smol_opt(message.model.clone()),
                         phase: smol_opt(message.phase.clone()),
                         text: text_from_blocks(&blocks),
                         blocks,
                     }),
                     _ => Body::Prompt(Prompt {
+                        origin_kind: None,
+                        is_meta: None,
                         text: text_from_blocks(&blocks),
                         blocks,
                     }),
@@ -1537,6 +1551,7 @@ fn agent_session_from_codex_body(body: &super::Body, version: super::Version) ->
                 let mut ev = event(
                     Actor::Assistant,
                     Body::Response(Response {
+                        stop_reason: None,
                         model: None,
                         phase: None,
                         text: None,
@@ -1553,14 +1568,7 @@ fn agent_session_from_codex_body(body: &super::Body, version: super::Version) ->
                         Actor::System,
                         Body::State(State {
                             kind: "task_started".into(),
-                            value_json: Some(
-                                serde_json::json!({
-                                    "model_context_window": data.model_context_window,
-                                    "collaboration_mode_kind": data.collaboration_mode_kind,
-                                })
-                                .to_string()
-                                .into(),
-                            ),
+                            value_json: Some(task_started_value(data)),
                         }),
                         message.timestamp.clone(),
                     ),
@@ -1590,6 +1598,7 @@ fn agent_session_from_codex_body(body: &super::Body, version: super::Version) ->
                         event(
                             Actor::Assistant,
                             Body::Response(Response {
+                                stop_reason: None,
                                 model: None,
                                 phase: smol_opt(data.phase.clone()),
                                 text: data.message.clone(),
@@ -1608,6 +1617,7 @@ fn agent_session_from_codex_body(body: &super::Body, version: super::Version) ->
                     super::EventMsgData::AgentReasoning(data) => event(
                         Actor::Assistant,
                         Body::Response(Response {
+                            stop_reason: None,
                             model: None,
                             phase: None,
                             text: None,
@@ -1627,6 +1637,7 @@ fn agent_session_from_codex_body(body: &super::Body, version: super::Version) ->
                     super::EventMsgData::ImageGeneration(data) => event(
                         Actor::Assistant,
                         Body::Response(Response {
+                            stop_reason: None,
                             model: None,
                             phase: None,
                             text: None,
@@ -1674,6 +1685,8 @@ fn agent_session_from_codex_body(body: &super::Body, version: super::Version) ->
                         event(
                             Actor::User,
                             Body::Prompt(Prompt {
+                                origin_kind: None,
+                                is_meta: None,
                                 text: data.message.clone(),
                                 blocks: blocks.into_boxed_slice(),
                             }),

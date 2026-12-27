@@ -5034,6 +5034,8 @@ mod tests {
     fn observed_activity_time_formats_display_for_local_timezone_without_year() {
         let timestamp = "2026-04-25T00:01:00.000Z";
         let events = vec![WatchEvent::UserMessage(WatchMessage {
+            origin_kind: None,
+            is_meta: None,
             meta: WatchEventMeta {
                 timestamp: Some(timestamp.into()),
                 ..WatchEventMeta::default()
@@ -5495,6 +5497,7 @@ mod tests {
             title: None,
             change: WatchChange::Updated,
             events: vec![WatchEvent::AssistantMessage(WatchAssistantMessage {
+                stop_reason: None,
                 meta: WatchEventMeta {
                     timestamp: Some("2026-05-07T10:00:00.000Z".into()),
                     ..WatchEventMeta::default()
@@ -5535,6 +5538,7 @@ mod tests {
     #[test]
     fn history_watch_formats_task_complete_with_duration() {
         let completion = WatchTurnCompleted {
+            stop_reason: None,
             meta: WatchEventMeta {
                 timestamp: Some("2026-05-07T10:02:05.000Z".into()),
                 ..WatchEventMeta::default()
@@ -7568,6 +7572,7 @@ mod tests {
             title: None,
             change: WatchChange::Updated,
             events: vec![WatchEvent::AssistantMessage(WatchAssistantMessage {
+                stop_reason: None,
                 meta: WatchEventMeta {
                     timestamp: Some("2026-04-25T00:01:01.000Z".into()),
                     ..WatchEventMeta::default()
@@ -9741,6 +9746,7 @@ mod tests {
             title: None,
             change: WatchChange::Updated,
             events: vec![WatchEvent::TurnCompleted(WatchTurnCompleted {
+                stop_reason: None,
                 meta: WatchEventMeta {
                     timestamp: Some("2026-04-25T00:01:01.000Z".into()),
                     turn_id: turn_id.map(Into::into),
@@ -9770,6 +9776,8 @@ mod tests {
             title: None,
             change: WatchChange::Updated,
             events: vec![WatchEvent::UserMessage(WatchMessage {
+                origin_kind: None,
+                is_meta: None,
                 meta: WatchEventMeta {
                     timestamp: Some(timestamp.into()),
                     ..WatchEventMeta::default()
